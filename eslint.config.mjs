@@ -4,9 +4,9 @@ import tseslint from 'typescript-eslint';
 export default tseslint.config(
   {
     ignores: [
-      'dist/**',
-      'coverage/**',
-      'node_modules/**',
+      '**/dist/**',
+      '**/coverage/**',
+      '**/node_modules/**',
       'eslint.config.mjs',
       'jest.config.js',
       'jest.it.config.js',
