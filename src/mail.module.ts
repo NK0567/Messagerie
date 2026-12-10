@@ -11,6 +11,8 @@ import { MailModuleOptions, resolveMailOptions } from './mail-options.js';
 import { MailDatabase } from './database/mail-database.js';
 import { MailLifecycle } from './mail-lifecycle.js';
 import { SecretCipher } from './secrets/secret-cipher.js';
+import { AccountRepository } from './accounts/account.repository.js';
+import { AccountService } from './accounts/account.service.js';
 
 export interface MailModuleAsyncOptions extends Pick<
   ModuleMetadata,
@@ -39,6 +41,8 @@ export class MailModule {
         MailDatabase,
         MailLifecycle,
         SecretCipher,
+        AccountRepository,
+        AccountService,
       ],
       exports: [],
     };
