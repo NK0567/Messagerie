@@ -1,0 +1,62 @@
+{
+  "name": "@productive/mail",
+  "version": "0.0.0",
+  "description": "Messagerie multi-fournisseurs (SMTP, Microsoft Graph) pour les API NestJS",
+  "license": "UNLICENSED",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "packageManager": "pnpm@10.28.2",
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "registry": "https://pkgs.dev.azure.com/Afrikedge/_packaging/productive/npm/registry/"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "jest",
+    "test:cov": "jest --coverage",
+    "test:it": "jest --config jest.it.config.js --runInBand",
+    "changeset": "changeset",
+    "release:version": "changeset version",
+    "release:snapshot": "changeset version --snapshot rc",
+    "release:publish": "pnpm publish --no-git-checks"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "mssql": "^12.0.0",
+    "reflect-metadata": "^0.2.0",
+    "rxjs": "^7.8.0"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.6"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.1.0",
+    "@eslint/js": "^10.0.1",
+    "@nestjs/common": "^11.2.12",
+    "@nestjs/core": "^11.2.12",
+    "@nestjs/testing": "^11.2.12",
+    "@types/jest": "^30.0.0",
+    "@types/mssql": "^12.3.2",
+    "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
+    "eslint": "^10.16.0",
+    "jest": "^30.5.2",
+    "mssql": "^12.8.4",
+    "prettier": "^3.10.2",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "ts-jest": "^29.4.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}
