@@ -13,6 +13,8 @@ import { MailLifecycle } from './mail-lifecycle.js';
 import { SecretCipher } from './secrets/secret-cipher.js';
 import { AccountRepository } from './accounts/account.repository.js';
 import { AccountService } from './accounts/account.service.js';
+import { SmtpTransport } from './transports/smtp.transport.js';
+import { TransportRegistry } from './transports/transport.registry.js';
 
 export interface MailModuleAsyncOptions extends Pick<
   ModuleMetadata,
@@ -43,6 +45,16 @@ export class MailModule {
         SecretCipher,
         AccountRepository,
         AccountService,
+        SmtpTransport,
+        {
+          provide: TransportRegistry,
+          inject: [SmtpTransport],
+          useFactory: (smtpTransport: SmtpTransport) => {
+            const registry = new TransportRegistry();
+            registry.register(smtpTransport);
+            return registry;
+          },
+        },
       ],
       exports: [],
     };
