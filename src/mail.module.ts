@@ -10,6 +10,7 @@ import { MAIL_OPTIONS } from './mail.constants.js';
 import { MailModuleOptions, resolveMailOptions } from './mail-options.js';
 import { MailDatabase } from './database/mail-database.js';
 import { MailLifecycle } from './mail-lifecycle.js';
+import { SecretCipher } from './secrets/secret-cipher.js';
 
 export interface MailModuleAsyncOptions extends Pick<
   ModuleMetadata,
@@ -37,6 +38,7 @@ export class MailModule {
         },
         MailDatabase,
         MailLifecycle,
+        SecretCipher,
       ],
       exports: [],
     };
