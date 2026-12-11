@@ -17,6 +17,9 @@ import { SmtpTransport } from './transports/smtp.transport.js';
 import { GraphTransport } from './transports/graph.transport.js';
 import { GraphTokenCache } from './transports/graph-token.cache.js';
 import { TransportRegistry } from './transports/transport.registry.js';
+import { PolicyRepository } from './policy/policy.repository.js';
+import { ConfigCache } from './config-cache.js';
+import { MailAdminService } from './admin/mail-admin.service.js';
 
 export interface MailModuleAsyncOptions extends Pick<
   ModuleMetadata,
@@ -50,6 +53,9 @@ export class MailModule {
         SmtpTransport,
         GraphTokenCache,
         GraphTransport,
+        PolicyRepository,
+        ConfigCache,
+        MailAdminService,
         {
           provide: TransportRegistry,
           inject: [SmtpTransport, GraphTransport],
