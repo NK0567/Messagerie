@@ -14,6 +14,8 @@ import { SecretCipher } from './secrets/secret-cipher.js';
 import { AccountRepository } from './accounts/account.repository.js';
 import { AccountService } from './accounts/account.service.js';
 import { SmtpTransport } from './transports/smtp.transport.js';
+import { GraphTransport } from './transports/graph.transport.js';
+import { GraphTokenCache } from './transports/graph-token.cache.js';
 import { TransportRegistry } from './transports/transport.registry.js';
 
 export interface MailModuleAsyncOptions extends Pick<
@@ -46,12 +48,18 @@ export class MailModule {
         AccountRepository,
         AccountService,
         SmtpTransport,
+        GraphTokenCache,
+        GraphTransport,
         {
           provide: TransportRegistry,
-          inject: [SmtpTransport],
-          useFactory: (smtpTransport: SmtpTransport) => {
+          inject: [SmtpTransport, GraphTransport],
+          useFactory: (
+            smtpTransport: SmtpTransport,
+            graphTransport: GraphTransport,
+          ) => {
             const registry = new TransportRegistry();
             registry.register(smtpTransport);
+            registry.register(graphTransport);
             return registry;
           },
         },
