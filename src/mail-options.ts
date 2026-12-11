@@ -73,7 +73,7 @@ const DEFAULT_RETENTION_OPTIONS: MailRetentionOptions = {
   historyMonths: 13,
 };
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function invalidOption(option: string): never {
   throw new MailError('mail.INVALID_OPTIONS', `Option invalide: ${option}`, {

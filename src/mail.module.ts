@@ -20,6 +20,10 @@ import { TransportRegistry } from './transports/transport.registry.js';
 import { PolicyRepository } from './policy/policy.repository.js';
 import { ConfigCache } from './config-cache.js';
 import { MailAdminService } from './admin/mail-admin.service.js';
+import { Dispatcher } from './dispatcher.js';
+import { MessageRepository } from './messages/message.repository.js';
+import { SuppressionRepository } from './suppression/suppression.repository.js';
+import { MailService } from './mail.service.js';
 
 export interface MailModuleAsyncOptions extends Pick<
   ModuleMetadata,
@@ -56,6 +60,10 @@ export class MailModule {
         PolicyRepository,
         ConfigCache,
         MailAdminService,
+        Dispatcher,
+        MessageRepository,
+        SuppressionRepository,
+        MailService,
         {
           provide: TransportRegistry,
           inject: [SmtpTransport, GraphTransport],
