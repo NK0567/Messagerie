@@ -235,7 +235,10 @@ function buildAdmin(
   const transport = new FakeTransport();
   const transportRegistry = new TransportRegistry();
   transportRegistry.register(transport);
-  const configCache = new ConfigCache();
+  const configCache = new ConfigCache(
+    policyRepository as unknown as PolicyRepository,
+    accountService,
+  );
 
   const admin = new MailAdminService(
     accountService,

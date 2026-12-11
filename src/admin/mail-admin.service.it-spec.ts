@@ -95,7 +95,7 @@ describe('MailAdminService (integration)', () => {
       policyRepository,
       database,
       transportRegistry,
-      new ConfigCache(),
+      new ConfigCache(policyRepository, accountService),
       options,
     );
 
