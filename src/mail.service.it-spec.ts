@@ -7,7 +7,7 @@ import { connectItDatabase } from '../test/it-database.js';
 import type { ProviderAccount } from './accounts/account.types.js';
 import { MailAdminService } from './admin/mail-admin.service.js';
 import { MailDatabase } from './database/mail-database.js';
-import { Dispatcher } from './dispatcher.js';
+import type { MailDispatcher } from './dispatch/mail-dispatcher.js';
 import type { ResolvedMailOptions } from './mail-options.js';
 import { MailService } from './mail.service.js';
 import { MessageRepository } from './messages/message.repository.js';
@@ -19,6 +19,10 @@ class StubMailAdminService {
   getActiveAccount(): Promise<ProviderAccount | null> {
     return Promise.resolve(null);
   }
+}
+
+class StubMailDispatcher {
+  wake(): void {}
 }
 
 describe('MailService (integration)', () => {
@@ -45,7 +49,7 @@ describe('MailService (integration)', () => {
       suppressionRepository,
       new StubMailAdminService() as unknown as MailAdminService,
       database,
-      new Dispatcher(),
+      new StubMailDispatcher() as unknown as MailDispatcher,
       options,
     );
   });

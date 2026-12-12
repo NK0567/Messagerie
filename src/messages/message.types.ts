@@ -105,3 +105,32 @@ export interface InsertBatchRow {
   TotalCount: number;
   CreatedBy: string;
 }
+
+export interface MessageForSendRow {
+  Id: number;
+  PublicId: string;
+  Subject: string;
+  BodyHtml: string | null;
+  BodyText: string | null;
+  ReplyToAddress: string | null;
+  AttemptCount: number;
+}
+
+export interface MessageRecipientRow {
+  Kind: MessageRecipientKind;
+  Email: string;
+  DisplayName: string | null;
+}
+
+export interface MessageAttachmentForSendRow {
+  FileName: string;
+  ContentType: string;
+  StorageKey: string;
+  ContentId: string | null;
+}
+
+export interface MessageForSend {
+  message: MessageForSendRow;
+  recipients: MessageRecipientRow[];
+  attachments: MessageAttachmentForSendRow[];
+}

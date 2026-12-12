@@ -5,6 +5,7 @@ import type {
 import type { ProviderAccount } from './accounts/account.types.js';
 import { MailAdminService } from './admin/mail-admin.service.js';
 import { MailDatabase } from './database/mail-database.js';
+import type { MailDispatcher } from './dispatch/mail-dispatcher.js';
 import { MailService } from './mail.service.js';
 import { MessageRepository } from './messages/message.repository.js';
 import type {
@@ -173,7 +174,7 @@ function buildService(maxMessageSizeKb: number | null = null): {
     suppressionRepository as unknown as SuppressionRepository,
     mailAdminService as unknown as MailAdminService,
     new FakeMailDatabase() as unknown as MailDatabase,
-    dispatcher,
+    dispatcher as unknown as MailDispatcher,
     options,
   );
 

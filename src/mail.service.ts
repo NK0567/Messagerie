@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { MailAdminService } from './admin/mail-admin.service.js';
 import { MailDatabase } from './database/mail-database.js';
 import { isUniqueViolation } from './database/sql-errors.js';
-import { Dispatcher } from './dispatcher.js';
+import { MailDispatcher } from './dispatch/mail-dispatcher.js';
 import { MAIL_OPTIONS } from './mail.constants.js';
 import type { ResolvedMailOptions } from './mail-options.js';
 import {
@@ -54,7 +54,7 @@ export class MailService {
     private readonly suppressionRepository: SuppressionRepository,
     private readonly mailAdminService: MailAdminService,
     private readonly database: MailDatabase,
-    private readonly dispatcher: Dispatcher,
+    private readonly dispatcher: MailDispatcher,
     @Inject(MAIL_OPTIONS) private readonly options: ResolvedMailOptions,
   ) {}
 

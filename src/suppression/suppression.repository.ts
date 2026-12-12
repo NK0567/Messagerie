@@ -21,4 +21,23 @@ export class SuppressionRepository {
     `);
     return new Set(result.recordset.map((row) => row.Email));
   }
+
+  async addIfMissing(
+    tx: sql.Transaction,
+    email: string,
+    reason: 'HARD_BOUNCE' | 'COMPLAINT' | 'UNSUBSCRIBE' | 'MANUAL',
+    sourceMessageId: number,
+    createdBy: string,
+  ): Promise<void> {
+    const request = await this.database.request(tx);
+    request.input('email', sql.NVarChar(320), email);
+    request.input('reason', sql.VarChar(20), reason);
+    request.input('sourceMessageId', sql.BigInt, sourceMessageId);
+    request.input('createdBy', sql.NVarChar(100), createdBy);
+    await request.query(`
+      IF NOT EXISTS (SELECT 1 FROM mail.Suppression WHERE Email = @email)
+      INSERT INTO mail.Suppression (Email, Reason, SourceMessageId, CreatedBy)
+      VALUES (@email, @reason, @sourceMessageId, @createdBy);
+    `);
+  }
 }

@@ -16,6 +16,8 @@ function buildAccountState(
     },
     isEnabled: true,
     healthStatus: 'OK',
+    maxMessagesPerMinute: null,
+    maxRecipientsPerDay: null,
     ...overrides,
   };
 }

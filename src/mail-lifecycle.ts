@@ -5,6 +5,7 @@ import {
   OnApplicationShutdown,
   OnModuleInit,
 } from '@nestjs/common';
+import { MailDispatcher } from './dispatch/mail-dispatcher.js';
 import { MAIL_OPTIONS } from './mail.constants.js';
 import type { ResolvedMailOptions } from './mail-options.js';
 import { runMailMigrations } from './migrations/migration-runner.js';
@@ -14,6 +15,7 @@ export class MailLifecycle
   implements OnModuleInit, OnApplicationBootstrap, OnApplicationShutdown
 {
   constructor(
+    private readonly dispatcher: MailDispatcher,
     @Inject(MAIL_OPTIONS) private readonly options: ResolvedMailOptions,
   ) {}
 
@@ -23,7 +25,11 @@ export class MailLifecycle
     }
   }
 
-  onApplicationBootstrap(): void {}
+  onApplicationBootstrap(): void {
+    this.dispatcher.start();
+  }
 
-  onApplicationShutdown(): void {}
+  async onApplicationShutdown(): Promise<void> {
+    await this.dispatcher.stop();
+  }
 }

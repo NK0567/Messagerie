@@ -14,6 +14,8 @@ export interface ActiveAccountState {
   account: ResolvedAccount;
   isEnabled: boolean;
   healthStatus: AccountHealthStatus;
+  maxMessagesPerMinute: number | null;
+  maxRecipientsPerDay: number | null;
 }
 
 export interface ConfigCacheValue {
@@ -68,6 +70,8 @@ export class ConfigCache {
         account: resolvedAccount,
         isEnabled: providerAccount.isEnabled,
         healthStatus: providerAccount.healthStatus,
+        maxMessagesPerMinute: providerAccount.maxMessagesPerMinute,
+        maxRecipientsPerDay: providerAccount.maxRecipientsPerDay,
       },
     };
   }

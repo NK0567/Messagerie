@@ -1,13 +1,29 @@
 import { Injectable } from '@nestjs/common';
 import * as sql from 'mssql';
 import { MailDatabase } from '../database/mail-database.js';
+import type { ErrorClass } from '../transports/transport.types.js';
 import type {
   InsertAttachmentRow,
   InsertBatchRow,
   InsertMessageRow,
   InsertRecipientRow,
+  MessageAttachmentForSendRow,
+  MessageForSend,
+  MessageForSendRow,
+  MessageRecipientRow,
   MessageSummaryRow,
 } from './message.types.js';
+
+export interface MessageDecisionUpdate {
+  status: 'SENT' | 'PENDING' | 'FAILED';
+  nextAttemptAt: Date | null;
+  sentAt: Date | null;
+  sentViaAccountId: number | null;
+  providerMessageId: string | null;
+  attemptIncrement: 0 | 1;
+  lastErrorClass: ErrorClass | null;
+  lastError: string | null;
+}
 
 @Injectable()
 export class MessageRepository {
@@ -208,5 +224,114 @@ export class MessageRepository {
 
     const request = await this.database.request(tx);
     await request.bulk(table);
+  }
+
+  async countDuePending(): Promise<number> {
+    const request = await this.database.request();
+    const result = await request.query<{ Total: number }>(`
+      SELECT COUNT(*) AS Total FROM mail.Message
+      WHERE Status = 'PENDING' AND NextAttemptAt <= SYSUTCDATETIME();
+    `);
+    return result.recordset[0].Total;
+  }
+
+  async findForSend(id: number): Promise<MessageForSend | null> {
+    const messageRequest = await this.database.request();
+    messageRequest.input('id', sql.BigInt, id);
+    const messageResult = await messageRequest.query<MessageForSendRow>(`
+      SELECT Id, PublicId, Subject, BodyHtml, BodyText, ReplyToAddress, AttemptCount
+      FROM mail.Message WHERE Id = @id;
+    `);
+    const message = messageResult.recordset[0];
+    if (!message) {
+      return null;
+    }
+
+    const recipientsRequest = await this.database.request();
+    recipientsRequest.input('id', sql.BigInt, id);
+    const recipients = await recipientsRequest.query<MessageRecipientRow>(`
+      SELECT Kind, Email, DisplayName FROM mail.MessageRecipient WHERE MessageId = @id;
+    `);
+
+    const attachmentsRequest = await this.database.request();
+    attachmentsRequest.input('id', sql.BigInt, id);
+    const attachments =
+      await attachmentsRequest.query<MessageAttachmentForSendRow>(`
+      SELECT FileName, ContentType, StorageKey, ContentId FROM mail.MessageAttachment WHERE MessageId = @id;
+    `);
+
+    return {
+      message,
+      recipients: recipients.recordset,
+      attachments: attachments.recordset,
+    };
+  }
+
+  async applyDecision(
+    tx: sql.Transaction,
+    messageId: number,
+    update: MessageDecisionUpdate,
+  ): Promise<void> {
+    const request = await this.database.request(tx);
+    request.input('id', sql.BigInt, messageId);
+    request.input('status', sql.VarChar(20), update.status);
+    request.input('nextAttemptAt', sql.DateTime2(3), update.nextAttemptAt);
+    request.input('sentAt', sql.DateTime2(3), update.sentAt);
+    request.input('sentViaAccountId', sql.Int, update.sentViaAccountId);
+    request.input(
+      'providerMessageId',
+      sql.NVarChar(200),
+      update.providerMessageId,
+    );
+    request.input('attemptIncrement', sql.TinyInt, update.attemptIncrement);
+    request.input('lastErrorClass', sql.VarChar(30), update.lastErrorClass);
+    request.input('lastError', sql.NVarChar(2000), update.lastError);
+    await request.query(`
+      UPDATE mail.Message SET
+        Status = @status,
+        NextAttemptAt = ISNULL(@nextAttemptAt, NextAttemptAt),
+        SentAt = @sentAt,
+        SentViaAccountId = @sentViaAccountId,
+        ProviderMessageId = ISNULL(@providerMessageId, ProviderMessageId),
+        AttemptCount = AttemptCount + @attemptIncrement,
+        LastErrorClass = @lastErrorClass,
+        LastError = @lastError,
+        LockedBy = NULL,
+        LockedUntil = NULL
+      WHERE Id = @id;
+    `);
+  }
+
+  async recoverStuck(
+    tx: sql.Transaction,
+    policy: { retryOnAmbiguous: boolean; maxAttempts: number },
+  ): Promise<number[]> {
+    const request = await this.database.request(tx);
+    request.input('retryOnAmbiguous', sql.Bit, policy.retryOnAmbiguous);
+    request.input('maxAttempts', sql.TinyInt, policy.maxAttempts);
+    const result = await request.query<{ Id: number }>(`
+      DECLARE @expired TABLE (Id bigint PRIMARY KEY);
+
+      UPDATE mail.Message
+      SET Status = CASE WHEN @retryOnAmbiguous = 1 AND AttemptCount + 1 < @maxAttempts
+                        THEN 'PENDING' ELSE 'FAILED' END,
+          AttemptCount = AttemptCount + 1,
+          NextAttemptAt = SYSUTCDATETIME(),
+          LockedBy = NULL,
+          LockedUntil = NULL,
+          LastErrorClass = 'AMBIGUOUS',
+          LastError = N'Lock expired: sending interrupted, outcome unknown'
+      OUTPUT inserted.Id INTO @expired
+      WHERE Status = 'PROCESSING' AND LockedUntil < SYSUTCDATETIME();
+
+      UPDATE a
+      SET Outcome = 'AMBIGUOUS', ErrorClass = 'AMBIGUOUS'
+      FROM mail.DeliveryAttempt a
+      JOIN @expired e ON e.Id = a.MessageId
+      WHERE a.Outcome = 'IN_PROGRESS';
+
+      SELECT Id FROM @expired;
+    `);
+    return result.recordset.map((row) => row.Id);
   }
 }
