@@ -29,6 +29,8 @@ import { MailService } from './mail.service.js';
 import { RoutingService } from './routing.service.js';
 import { AttemptRepository } from './dispatch/attempt.repository.js';
 import { MailDispatcher } from './dispatch/mail-dispatcher.js';
+import { RetentionJob } from './retention/retention.job.js';
+import { RetentionRepository } from './retention/retention.repository.js';
 
 export interface MailModuleAsyncOptions extends Pick<
   ModuleMetadata,
@@ -74,6 +76,8 @@ export class MailModule {
         AlertNotifier,
         AlertChecks,
         BatchRepository,
+        RetentionRepository,
+        RetentionJob,
         {
           provide: TransportRegistry,
           inject: [SmtpTransport, GraphTransport],
