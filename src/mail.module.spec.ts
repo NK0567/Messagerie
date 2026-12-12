@@ -1,7 +1,10 @@
+import { Injectable, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { ConnectionPool } from 'mssql';
+import { MailAdminService } from './admin/mail-admin.service.js';
 import { MailModule } from './mail.module.js';
 import { MailAttachmentStorage, MailModuleOptions } from './mail-options.js';
+import { MailService } from './mail.service.js';
 
 const fakeStorage: MailAttachmentStorage = {
   save: () => Promise.resolve('storage-key'),
@@ -19,6 +22,20 @@ function validOptions(): MailModuleOptions {
     environment: 'production',
   };
 }
+
+@Injectable()
+class HostProvider {
+  constructor(
+    readonly mailService: MailService,
+    readonly mailAdminService: MailAdminService,
+  ) {}
+}
+
+@Module({
+  imports: [MailModule.forRootAsync({ useFactory: () => validOptions() })],
+  providers: [HostProvider],
+})
+class HostModule {}
 
 describe('MailModule', () => {
   it('se compile avec des options valides', async () => {
@@ -43,5 +60,18 @@ describe('MailModule', () => {
         ],
       }).compile(),
     ).rejects.toMatchObject({ code: 'mail.INVALID_OPTIONS' });
+  });
+
+  it('exporte MailService et MailAdminService pour un module du projet hote', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [HostModule],
+    }).compile();
+
+    const hostProvider = moduleRef.get(HostProvider);
+
+    expect(hostProvider.mailService).toBeInstanceOf(MailService);
+    expect(hostProvider.mailAdminService).toBeInstanceOf(MailAdminService);
+
+    await moduleRef.close();
   });
 });

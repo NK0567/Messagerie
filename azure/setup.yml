@@ -1,0 +1,11 @@
+steps:
+  - task: NodeTool@0
+    inputs:
+      versionSpec: $(NODE_VERSION)
+    displayName: Node.js
+
+  - script: corepack enable
+    displayName: pnpm (version fixee par packageManager)
+
+  - script: pnpm install --frozen-lockfile
+    displayName: Dependances

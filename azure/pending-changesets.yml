@@ -1,0 +1,7 @@
+steps:
+  - pwsh: |
+      $pending = Get-ChildItem .changeset -Filter *.md | Where-Object Name -ne 'README.md'
+      $value = if ($pending) { 'true' } else { 'false' }
+      Write-Host "$($pending.Count) fichier(s) de changement en attente."
+      Write-Host "##vso[task.setvariable variable=hasRelease]$value"
+    displayName: Fichiers de changement en attente

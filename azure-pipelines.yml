@@ -1,0 +1,92 @@
+trigger:
+  branches:
+    include: [dev, staging, main]
+
+pr:
+  branches:
+    include: [dev, staging, main]
+
+pool:
+  name: Windows-IIS
+
+variables:
+  NODE_VERSION: '22.x'
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+
+stages:
+  - stage: Verify
+    displayName: Verification
+    jobs:
+      - job: Verify
+        steps:
+          - checkout: self
+            fetchDepth: 0
+          - template: azure/setup.yml
+          - script: pnpm run format:check
+            displayName: Formatage
+          - script: pnpm run lint
+            displayName: Lint
+          - script: pnpm run typecheck
+            displayName: Types
+          - script: pnpm run test:cov
+            displayName: Tests unitaires et couverture
+          - script: pnpm run build
+            displayName: Build
+          - script: pnpm changeset status --since=origin/$(System.PullRequest.targetBranchName)
+            displayName: Fichier de changement present
+            condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
+
+  - stage: PublishRc
+    displayName: Publication rc
+    dependsOn: Verify
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/staging'), ne(variables['Build.Reason'], 'PullRequest'))
+    jobs:
+      - job: Publish
+        steps:
+          - checkout: self
+            fetchDepth: 0
+          - template: azure/setup.yml
+          - template: azure/pending-changesets.yml
+          - task: npmAuthenticate@0
+            condition: and(succeeded(), eq(variables.hasRelease, 'true'))
+            inputs:
+              workingFile: .npmrc
+          - script: pnpm run release:snapshot && pnpm run build && pnpm publish --no-git-checks --tag rc
+            displayName: Version rc et publication
+            condition: and(succeeded(), eq(variables.hasRelease, 'true'))
+
+  - stage: Release
+    displayName: Version finale
+    dependsOn: Verify
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), ne(variables['Build.Reason'], 'PullRequest'))
+    jobs:
+      - job: Release
+        steps:
+          - checkout: self
+            fetchDepth: 0
+            persistCredentials: true
+          - template: azure/setup.yml
+          - template: azure/pending-changesets.yml
+          - task: npmAuthenticate@0
+            condition: and(succeeded(), eq(variables.hasRelease, 'true'))
+            inputs:
+              workingFile: .npmrc
+          - pwsh: |
+              pnpm run release:version
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+              Write-Host "##vso[task.setvariable variable=releaseVersion]$version"
+            displayName: Version et changelog
+            condition: and(succeeded(), eq(variables.hasRelease, 'true'))
+          - script: pnpm run build && pnpm run release:publish
+            displayName: Publication
+            condition: and(succeeded(), eq(variables.hasRelease, 'true'))
+          - pwsh: |
+              git config user.name 'Azure Pipelines'
+              git config user.email 'pipelines@afrikedge.com'
+              git add -- .changeset package.json CHANGELOG.md
+              git commit -m "chore(release): v$(releaseVersion) [skip ci]"
+              git tag "v$(releaseVersion)"
+              git push origin HEAD:main --follow-tags
+            displayName: Commit de version et tag
+            condition: and(succeeded(), eq(variables.hasRelease, 'true'))

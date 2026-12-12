@@ -92,7 +92,7 @@ export class MailModule {
           },
         },
       ],
-      exports: [],
+      exports: [MailService, MailAdminService],
     };
   }
 }
