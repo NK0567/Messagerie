@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import * as sql from 'mssql';
 import { MailDatabase } from '../database/mail-database.js';
+import {
+  PAGE_SIZE,
+  pageOffset,
+  type Page,
+  type PageResult,
+} from '../pagination.js';
 import type { ErrorClass } from '../transports/transport.types.js';
 import type {
   InsertAttachmentRow,
@@ -8,11 +14,29 @@ import type {
   InsertMessageRow,
   InsertRecipientRow,
   MessageAttachmentForSendRow,
+  MessageAttachmentRow,
+  MessageAttemptRow,
+  MessageDetail,
+  MessageDetailRow,
   MessageForSend,
   MessageForSendRow,
+  MessageListFilter,
+  MessageListRow,
   MessageRecipientRow,
   MessageSummaryRow,
 } from './message.types.js';
+
+const LIST_WHERE = `
+  (@status IS NULL OR m.Status = @status)
+  AND (@category IS NULL OR m.Category = @category)
+  AND (@sourceModule IS NULL OR m.SourceModule = @sourceModule)
+  AND (@sourceReference IS NULL OR m.SourceReference = @sourceReference)
+  AND (@createdFrom IS NULL OR m.CreatedAt >= @createdFrom)
+  AND (@createdTo IS NULL OR m.CreatedAt <= @createdTo)
+  AND (@recipientEmail IS NULL OR EXISTS (
+    SELECT 1 FROM mail.MessageRecipient r WHERE r.MessageId = m.Id AND r.Email = @recipientEmail
+  ))
+`;
 
 export interface MessageDecisionUpdate {
   status: 'SENT' | 'PENDING' | 'FAILED';
@@ -333,5 +357,129 @@ export class MessageRepository {
       SELECT Id FROM @expired;
     `);
     return result.recordset.map((row) => row.Id);
+  }
+
+  async list(
+    filter: MessageListFilter,
+    page: Page,
+  ): Promise<PageResult<MessageListRow>> {
+    const request = await this.database.request();
+    this.bindListFilter(request, filter);
+    request.input('offset', sql.Int, pageOffset(page));
+    request.input('pageSize', sql.Int, PAGE_SIZE);
+    const result = await request.query<{ Total: number } | MessageListRow>(`
+      SELECT COUNT(*) AS Total FROM mail.Message m WHERE ${LIST_WHERE};
+
+      SELECT m.PublicId, m.Status, m.Category, m.SourceModule, m.SourceReference,
+        m.Subject, m.AttemptCount, m.CreatedAt, m.SentAt
+      FROM mail.Message m WHERE ${LIST_WHERE}
+      ORDER BY m.CreatedAt DESC
+      OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY;
+    `);
+    const total = (result.recordsets[0][0] as { Total: number }).Total;
+    const items = result.recordsets[1] as MessageListRow[];
+    return {
+      items,
+      total,
+      page: Math.max(1, Math.floor(page.page)),
+      pageSize: PAGE_SIZE,
+    };
+  }
+
+  async findDetailByPublicId(publicId: string): Promise<MessageDetail | null> {
+    const messageRequest = await this.database.request();
+    messageRequest.input('publicId', sql.UniqueIdentifier, publicId);
+    const messageResult = await messageRequest.query<MessageDetailRow>(`
+      SELECT Id, PublicId, BatchId, IdempotencyKey, Category, SourceModule, SourceReference,
+        Priority, ReplyToAddress, Subject, BodyHtml, BodyText, Status, AttemptCount,
+        NextAttemptAt, SentViaAccountId, ProviderMessageId, SentAt, LastErrorClass, LastError,
+        CancelledBy, CreatedAt, CreatedBy, ContentPurgedAt
+      FROM mail.Message WHERE PublicId = @publicId;
+    `);
+    const message = messageResult.recordset[0];
+    if (!message) {
+      return null;
+    }
+
+    const recipientsRequest = await this.database.request();
+    recipientsRequest.input('id', sql.BigInt, message.Id);
+    const recipients = await recipientsRequest.query<MessageRecipientRow>(`
+      SELECT Kind, Email, DisplayName FROM mail.MessageRecipient WHERE MessageId = @id;
+    `);
+
+    const attachmentsRequest = await this.database.request();
+    attachmentsRequest.input('id', sql.BigInt, message.Id);
+    const attachments = await attachmentsRequest.query<MessageAttachmentRow>(`
+      SELECT FileName, ContentType, SizeBytes, StorageKey, ContentId
+      FROM mail.MessageAttachment WHERE MessageId = @id;
+    `);
+
+    const attemptsRequest = await this.database.request();
+    attemptsRequest.input('id', sql.BigInt, message.Id);
+    const attempts = await attemptsRequest.query<MessageAttemptRow>(`
+      SELECT AttemptNo, ProviderAccountId, WorkerId, StartedAt, DurationMs, RecipientCount,
+        Outcome, ErrorClass, ErrorCode, ErrorMessage, RetryAfterSeconds, ProviderMessageId
+      FROM mail.DeliveryAttempt WHERE MessageId = @id ORDER BY AttemptNo;
+    `);
+
+    return {
+      message,
+      recipients: recipients.recordset,
+      attachments: attachments.recordset,
+      attempts: attempts.recordset,
+    };
+  }
+
+  async retry(tx: sql.Transaction, publicId: string): Promise<number> {
+    const request = await this.database.request(tx);
+    request.input('publicId', sql.UniqueIdentifier, publicId);
+    const result = await request.query(`
+      UPDATE mail.Message SET
+        Status = 'PENDING',
+        AttemptCount = 0,
+        NextAttemptAt = SYSUTCDATETIME(),
+        LastErrorClass = NULL,
+        LastError = NULL
+      WHERE PublicId = @publicId AND Status = 'FAILED' AND ContentPurgedAt IS NULL;
+    `);
+    return result.rowsAffected[0];
+  }
+
+  async cancel(
+    tx: sql.Transaction,
+    publicId: string,
+    actor: string,
+  ): Promise<number> {
+    const request = await this.database.request(tx);
+    request.input('publicId', sql.UniqueIdentifier, publicId);
+    request.input('cancelledBy', sql.NVarChar(100), actor);
+    const result = await request.query(`
+      UPDATE mail.Message SET
+        Status = 'CANCELLED',
+        CancelledBy = @cancelledBy
+      WHERE PublicId = @publicId AND Status = 'PENDING';
+    `);
+    return result.rowsAffected[0];
+  }
+
+  private bindListFilter(
+    request: sql.Request,
+    filter: MessageListFilter,
+  ): void {
+    request.input('status', sql.VarChar(20), filter.status ?? null);
+    request.input('category', sql.VarChar(30), filter.category ?? null);
+    request.input('sourceModule', sql.VarChar(50), filter.sourceModule ?? null);
+    request.input(
+      'sourceReference',
+      sql.NVarChar(100),
+      filter.sourceReference ?? null,
+    );
+    request.input(
+      'recipientEmail',
+      sql.NVarChar(320),
+      filter.recipientEmail ?? null,
+    );
+    request.input('createdFrom', sql.DateTime2(3), filter.createdFrom ?? null);
+    request.input('createdTo', sql.DateTime2(3), filter.createdTo ?? null);
   }
 }

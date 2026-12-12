@@ -22,6 +22,13 @@ export interface AccountUsageRow {
   Last24hRecipients: number;
 }
 
+export interface HighFailureRateAccount {
+  ProviderAccountId: number;
+  Code: string;
+  Total: number;
+  Failed: number;
+}
+
 export interface CompleteAttemptUpdate {
   outcome: 'ACCEPTED' | 'FAILED' | 'AMBIGUOUS';
   errorClass: ErrorClass | null;
@@ -96,6 +103,27 @@ export class AttemptRepository {
         AND a.StartedAt > DATEADD(HOUR, -24, SYSUTCDATETIME());
     `);
     return result.recordset[0];
+  }
+
+  async findHighFailureRateAccounts(
+    minAttempts: number,
+    minFailureRate: number,
+  ): Promise<HighFailureRateAccount[]> {
+    const request = await this.database.request();
+    request.input('minAttempts', sql.Int, minAttempts);
+    request.input('minFailureRate', sql.Float, minFailureRate);
+    const result = await request.query<HighFailureRateAccount>(`
+      SELECT a.ProviderAccountId, p.Code,
+        COUNT(*) AS Total,
+        SUM(CASE WHEN a.Outcome = 'FAILED' THEN 1 ELSE 0 END) AS Failed
+      FROM mail.DeliveryAttempt a
+      JOIN mail.ProviderAccount p ON p.Id = a.ProviderAccountId
+      WHERE a.StartedAt > DATEADD(HOUR, -1, SYSUTCDATETIME())
+      GROUP BY a.ProviderAccountId, p.Code
+      HAVING COUNT(*) >= @minAttempts
+        AND (SUM(CASE WHEN a.Outcome = 'FAILED' THEN 1.0 ELSE 0 END) / COUNT(*)) >= @minFailureRate;
+    `);
+    return result.recordset;
   }
 
   async completeAttempt(

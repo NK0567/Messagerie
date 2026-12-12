@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { AccountRepository } from '../accounts/account.repository.js';
 import type { ResolvedAccount } from '../accounts/account.types.js';
+import { AlertNotifier } from '../alert-notifier.js';
 import { ConfigCache } from '../config-cache.js';
 import { MailDatabase } from '../database/mail-database.js';
 import { decide, type Decision } from '../failure-policy.js';
@@ -125,6 +126,7 @@ export class MailDispatcher {
     private readonly suppressionRepository: SuppressionRepository,
     private readonly accountRepository: AccountRepository,
     private readonly transportRegistry: TransportRegistry,
+    private readonly alertNotifier: AlertNotifier,
     @Inject(MAIL_OPTIONS) private readonly options: ResolvedMailOptions,
   ) {}
 
@@ -471,12 +473,6 @@ export class MailDispatcher {
     accountCode: string | undefined,
     message: string,
   ): void {
-    const alert = {
-      type,
-      ...(accountCode ? { accountCode } : {}),
-      message,
-      occurredAt: new Date(),
-    };
-    void this.options.onAlert?.(alert);
+    this.alertNotifier.raise(type, accountCode, message);
   }
 }

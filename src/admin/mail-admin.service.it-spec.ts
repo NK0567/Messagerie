@@ -5,10 +5,14 @@ import type { InsertProviderAccountRow } from '../accounts/account.repository.js
 import { AccountService } from '../accounts/account.service.js';
 import { ConfigCache } from '../config-cache.js';
 import { MailDatabase } from '../database/mail-database.js';
+import type { MailDispatcher } from '../dispatch/mail-dispatcher.js';
 import type { ResolvedMailOptions } from '../mail-options.js';
 import { runMailMigrations } from '../migrations/migration-runner.js';
+import { BatchRepository } from '../messages/batch.repository.js';
+import { MessageRepository } from '../messages/message.repository.js';
 import { PolicyRepository } from '../policy/policy.repository.js';
 import { SecretCipher } from '../secrets/secret-cipher.js';
+import { SuppressionRepository } from '../suppression/suppression.repository.js';
 import { SmtpTransport } from '../transports/smtp.transport.js';
 import { TransportRegistry } from '../transports/transport.registry.js';
 import { MailAdminService } from './mail-admin.service.js';
@@ -65,6 +69,7 @@ describe('MailAdminService (integration)', () => {
   let pool: sql.ConnectionPool;
   let admin: MailAdminService;
   let accountRepository: AccountRepository;
+  let configCache: ConfigCache;
   let accountOneId: number;
   let accountTwoId: number;
 
@@ -88,14 +93,22 @@ describe('MailAdminService (integration)', () => {
     const policyRepository = new PolicyRepository(database);
     const transportRegistry = new TransportRegistry();
     transportRegistry.register(new SmtpTransport());
+    const fakeDispatcher = {
+      wake: () => undefined,
+    } as unknown as MailDispatcher;
 
+    configCache = new ConfigCache(policyRepository, accountService);
     admin = new MailAdminService(
       accountService,
       accountRepository,
       policyRepository,
       database,
       transportRegistry,
-      new ConfigCache(policyRepository, accountService),
+      configCache,
+      new MessageRepository(database),
+      new BatchRepository(database),
+      new SuppressionRepository(database),
+      fakeDispatcher,
       options,
     );
 
@@ -187,5 +200,147 @@ describe('MailAdminService (integration)', () => {
     expect(
       history.recordset.some((row) => row.ProviderAccountId === accountOneId),
     ).toBe(true);
+  });
+
+  it('liste les messages avec filtre de statut et pagination', async () => {
+    const pendingResult = await pool.request().query<{ Id: number }>(`
+      INSERT INTO mail.Message (Category, SourceModule, Subject, BodyText, Status, CreatedBy)
+      OUTPUT INSERTED.Id
+      VALUES ('TRANSACTIONAL', 'it-admin-test', 'Message en attente', 'Texte', 'PENDING', 'test');
+    `);
+    const failedResult = await pool.request().query<{ Id: number }>(`
+      INSERT INTO mail.Message (Category, SourceModule, Subject, BodyText, Status, CreatedBy)
+      OUTPUT INSERTED.Id
+      VALUES ('TRANSACTIONAL', 'it-admin-test', 'Message en echec', 'Texte', 'FAILED', 'test');
+    `);
+
+    const pendingPage = await admin.listMessages(
+      { status: 'PENDING', sourceModule: 'it-admin-test' },
+      { page: 1 },
+    );
+    expect(pendingPage.total).toBe(1);
+    expect(pendingPage.items[0].Subject).toBe('Message en attente');
+
+    const failedPage = await admin.listMessages(
+      { status: 'FAILED', sourceModule: 'it-admin-test' },
+      { page: 1 },
+    );
+    expect(failedPage.total).toBe(1);
+    expect(failedPage.items[0].Subject).toBe('Message en echec');
+
+    await pool
+      .request()
+      .query(
+        `DELETE FROM mail.Message WHERE Id IN (${pendingResult.recordset[0].Id}, ${failedResult.recordset[0].Id});`,
+      );
+  });
+
+  it('relance un message en echec puis annule un message en attente', async () => {
+    const failedResult = await pool.request().query<{
+      Id: number;
+      PublicId: string;
+    }>(`
+      INSERT INTO mail.Message (Category, SourceModule, Subject, BodyText, Status, CreatedBy)
+      OUTPUT INSERTED.Id, INSERTED.PublicId
+      VALUES ('TRANSACTIONAL', 'it-admin-retry', 'A relancer', 'Texte', 'FAILED', 'test');
+    `);
+    const failedPublicId = failedResult.recordset[0].PublicId;
+
+    await admin.retryMessage(failedPublicId, 'test');
+    const afterRetry = await admin.getMessage(failedPublicId);
+    expect(afterRetry.message.Status).toBe('PENDING');
+    expect(afterRetry.message.AttemptCount).toBe(0);
+
+    await admin.cancelMessage(failedPublicId, 'test-annulation');
+    const afterCancel = await admin.getMessage(failedPublicId);
+    expect(afterCancel.message.Status).toBe('CANCELLED');
+    expect(afterCancel.message.CancelledBy).toBe('test-annulation');
+
+    await expect(
+      admin.cancelMessage(failedPublicId, 'test'),
+    ).rejects.toMatchObject({ code: 'mail.MESSAGE_NOT_FOUND' });
+
+    await pool
+      .request()
+      .query(
+        `DELETE FROM mail.Message WHERE Id = ${failedResult.recordset[0].Id};`,
+      );
+  });
+
+  it('calcule les compteurs par statut et l-heure de fin estimee d-un envoi groupe', async () => {
+    await pool
+      .request()
+      .query(
+        `UPDATE mail.ProviderAccount SET MaxMessagesPerMinute = 60 WHERE Id = ${accountTwoId};`,
+      );
+    configCache.invalidate();
+    const policy = await admin.getPolicy();
+
+    const batchResult = await pool.request().query<{
+      Id: number;
+      PublicId: string;
+    }>(`
+      INSERT INTO mail.MailBatch (Label, SourceModule, TotalCount, CreatedBy)
+      OUTPUT INSERTED.Id, INSERTED.PublicId
+      VALUES ('Campagne IT', 'it-admin-batch', 3, 'test');
+    `);
+    const batchId = batchResult.recordset[0].Id;
+    const batchPublicId = batchResult.recordset[0].PublicId;
+
+    await pool.request().query(`
+      INSERT INTO mail.Message (BatchId, Category, SourceModule, Subject, BodyText, Status, CreatedBy)
+      VALUES
+        (${batchId}, 'BULK', 'it-admin-batch', 'Envoi 1', 'Texte', 'SENT', 'test'),
+        (${batchId}, 'BULK', 'it-admin-batch', 'Envoi 2', 'Texte', 'PENDING', 'test'),
+        (${batchId}, 'BULK', 'it-admin-batch', 'Envoi 3', 'Texte', 'PENDING', 'test');
+    `);
+
+    const batch = await admin.getBatch(batchPublicId);
+    expect(batch.counts).toEqual({ SENT: 1, PENDING: 2 });
+    expect(batch.estimatedCompletionAt).not.toBeNull();
+
+    const bulkRatePerMinute = 60 * (policy.bulkRateSharePercent / 100);
+    const expectedMinutes = 2 / bulkRatePerMinute;
+    const actualMinutes =
+      ((batch.estimatedCompletionAt as Date).getTime() - Date.now()) / 60_000;
+    expect(actualMinutes).toBeGreaterThan(expectedMinutes - 0.2);
+    expect(actualMinutes).toBeLessThan(expectedMinutes + 0.2);
+
+    const page = await admin.listBatches({ page: 1 });
+    expect(page.items.some((item) => item.publicId === batchPublicId)).toBe(
+      true,
+    );
+
+    await admin.cancelBatch(batchPublicId, 'test');
+    const cancelled = await admin.getBatch(batchPublicId);
+    expect(cancelled.status).toBe('CANCELLED');
+    expect(cancelled.counts.CANCELLED).toBe(2);
+    expect(cancelled.counts.SENT).toBe(1);
+
+    await pool
+      .request()
+      .query(`DELETE FROM mail.Message WHERE BatchId = ${batchId};`);
+    await pool
+      .request()
+      .query(`DELETE FROM mail.MailBatch WHERE Id = ${batchId};`);
+  });
+
+  it('ajoute, liste et retire une suppression', async () => {
+    const created = await admin.addSuppression(
+      { email: '  IT-Suppression@Example.COM ', comment: 'test it' },
+      'test',
+    );
+    expect(created.Email).toBe('it-suppression@example.com');
+
+    const page = await admin.listSuppressions(
+      { email: 'it-suppression@example.com' },
+      { page: 1 },
+    );
+    expect(page.total).toBe(1);
+
+    await admin.removeSuppression(created.Id, 'test');
+    await expect(
+      admin.removeSuppression(created.Id, 'test'),
+    ).rejects.toMatchObject({ code: 'mail.SUPPRESSION_NOT_FOUND' });
   });
 });

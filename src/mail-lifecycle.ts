@@ -5,6 +5,7 @@ import {
   OnApplicationShutdown,
   OnModuleInit,
 } from '@nestjs/common';
+import { AlertChecks } from './alert-checks.js';
 import { MailDispatcher } from './dispatch/mail-dispatcher.js';
 import { MAIL_OPTIONS } from './mail.constants.js';
 import type { ResolvedMailOptions } from './mail-options.js';
@@ -16,6 +17,7 @@ export class MailLifecycle
 {
   constructor(
     private readonly dispatcher: MailDispatcher,
+    private readonly alertChecks: AlertChecks,
     @Inject(MAIL_OPTIONS) private readonly options: ResolvedMailOptions,
   ) {}
 
@@ -27,9 +29,11 @@ export class MailLifecycle
 
   onApplicationBootstrap(): void {
     this.dispatcher.start();
+    this.alertChecks.start();
   }
 
   async onApplicationShutdown(): Promise<void> {
+    this.alertChecks.stop();
     await this.dispatcher.stop();
   }
 }

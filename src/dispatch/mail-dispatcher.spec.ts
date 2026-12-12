@@ -1,4 +1,5 @@
 import { AccountRepository } from '../accounts/account.repository.js';
+import { AlertNotifier } from '../alert-notifier.js';
 import type {
   AccountHealthStatus,
   ResolvedAccount,
@@ -281,6 +282,7 @@ function buildDispatcher(
     storage: new FakeStorage(),
     onAlert,
   } as unknown as ResolvedMailOptions;
+  const alertNotifier = new AlertNotifier(options);
 
   const dispatcher = new MailDispatcher(
     new FakeMailDatabase() as unknown as MailDatabase,
@@ -291,6 +293,7 @@ function buildDispatcher(
     suppressionRepository as unknown as SuppressionRepository,
     accountRepository as unknown as AccountRepository,
     transportRegistry as unknown as TransportRegistry,
+    alertNotifier,
     options,
   );
 

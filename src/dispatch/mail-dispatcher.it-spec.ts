@@ -8,6 +8,7 @@ import { AccountRepository } from '../accounts/account.repository.js';
 import type { InsertProviderAccountRow } from '../accounts/account.repository.js';
 import { AccountService } from '../accounts/account.service.js';
 import { MailAdminService } from '../admin/mail-admin.service.js';
+import { AlertNotifier } from '../alert-notifier.js';
 import { ConfigCache } from '../config-cache.js';
 import { MailDatabase } from '../database/mail-database.js';
 import type {
@@ -16,6 +17,7 @@ import type {
   ResolvedMailOptions,
 } from '../mail-options.js';
 import { MailService } from '../mail.service.js';
+import { BatchRepository } from '../messages/batch.repository.js';
 import { MessageRepository } from '../messages/message.repository.js';
 import { runMailMigrations } from '../migrations/migration-runner.js';
 import { PolicyRepository } from '../policy/policy.repository.js';
@@ -131,20 +133,13 @@ function buildSystem(
   const policyRepository = new PolicyRepository(database);
   const configCache = new ConfigCache(policyRepository, accountService);
   const messageRepository = new MessageRepository(database);
+  const batchRepository = new BatchRepository(database);
   const attemptRepository = new AttemptRepository(database);
   const suppressionRepository = new SuppressionRepository(database);
   const transportRegistry = new TransportRegistry();
   transportRegistry.register(new SmtpTransport());
   const routingService = new RoutingService();
-  const mailAdminService = new MailAdminService(
-    accountService,
-    accountRepository,
-    policyRepository,
-    database,
-    transportRegistry,
-    configCache,
-    options,
-  );
+  const alertNotifier = new AlertNotifier(options);
 
   const dispatcher = new MailDispatcher(
     database,
@@ -155,6 +150,21 @@ function buildSystem(
     suppressionRepository,
     accountRepository,
     transportRegistry,
+    alertNotifier,
+    options,
+  );
+
+  const mailAdminService = new MailAdminService(
+    accountService,
+    accountRepository,
+    policyRepository,
+    database,
+    transportRegistry,
+    configCache,
+    messageRepository,
+    batchRepository,
+    suppressionRepository,
+    dispatcher,
     options,
   );
 

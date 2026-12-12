@@ -51,4 +51,41 @@ export class PolicyRepository {
       VALUES (@policyId, @accountId, @createdBy);
     `);
   }
+
+  async update(
+    policyId: number,
+    input: {
+      maxAttempts: number;
+      retryDelaysSeconds: string;
+      retryOnAmbiguous: boolean;
+      bulkRateSharePercent: number;
+    },
+    actor: string,
+  ): Promise<void> {
+    const request = await this.database.request();
+    request.input('policyId', sql.Int, policyId);
+    request.input('maxAttempts', sql.TinyInt, input.maxAttempts);
+    request.input(
+      'retryDelaysSeconds',
+      sql.VarChar(100),
+      input.retryDelaysSeconds,
+    );
+    request.input('retryOnAmbiguous', sql.Bit, input.retryOnAmbiguous);
+    request.input(
+      'bulkRateSharePercent',
+      sql.TinyInt,
+      input.bulkRateSharePercent,
+    );
+    request.input('updatedBy', sql.NVarChar(100), actor);
+    await request.query(`
+      UPDATE mail.RoutingPolicy SET
+        MaxAttempts = @maxAttempts,
+        RetryDelaysSeconds = @retryDelaysSeconds,
+        RetryOnAmbiguous = @retryOnAmbiguous,
+        BulkRateSharePercent = @bulkRateSharePercent,
+        UpdatedAt = SYSUTCDATETIME(),
+        UpdatedBy = @updatedBy
+      WHERE Id = @policyId;
+    `);
+  }
 }
