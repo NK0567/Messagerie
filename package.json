@@ -24,6 +24,7 @@
     "test": "jest",
     "test:cov": "jest --coverage",
     "test:it": "jest --config jest.it.config.js --runInBand",
+    "demo": "jest --config jest.demo.config.js --runInBand",
     "changeset": "changeset",
     "release:version": "changeset version",
     "release:snapshot": "changeset version --snapshot rc",

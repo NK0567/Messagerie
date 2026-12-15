@@ -10,6 +10,7 @@ export default tseslint.config(
       'eslint.config.mjs',
       'jest.config.js',
       'jest.it.config.js',
+      'jest.demo.config.js',
     ],
   },
   js.configs.recommended,
