@@ -1,21 +1,21 @@
 import type {
   MailAttachmentStorage,
   ResolvedMailOptions,
-} from './mail-options.js';
-import type { ProviderAccount } from './accounts/account.types.js';
-import { MailAdminService } from './admin/mail-admin.service.js';
-import { MailDatabase } from './database/mail-database.js';
-import type { MailDispatcher } from './dispatch/mail-dispatcher.js';
+} from '../mail-options.js';
+import type { ProviderAccount } from '../accounts/account.types.js';
+import { MailAdminService } from '../admin/mail-admin.service.js';
+import { MailDatabase } from '../database/mail-database.js';
+import type { MailDispatcher } from '../dispatch/mail-dispatcher.js';
 import { MailService } from './mail.service.js';
-import { MessageRepository } from './messages/message.repository.js';
+import { MessageRepository } from './message.repository.js';
 import type {
   InsertAttachmentRow,
   InsertBatchRow,
   InsertMessageRow,
   InsertRecipientRow,
   MessageSummaryRow,
-} from './messages/message.types.js';
-import { SuppressionRepository } from './suppression/suppression.repository.js';
+} from './message.types.js';
+import { SuppressionRepository } from './suppression.repository.js';
 
 class FakeMessageRepository {
   byIdempotencyKey = new Map<string, MessageSummaryRow>();

@@ -1,5 +1,5 @@
 import { AccountRepository } from '../accounts/account.repository.js';
-import { AlertNotifier } from '../alert-notifier.js';
+import { AlertNotifier } from '../alerts/alert-notifier.js';
 import type {
   AccountHealthStatus,
   ResolvedAccount,
@@ -8,7 +8,7 @@ import {
   ConfigCache,
   type ActiveAccountState,
   type ConfigCacheValue,
-} from '../config-cache.js';
+} from './config-cache.js';
 import { MailDatabase } from '../database/mail-database.js';
 import type { ResolvedMailOptions } from '../mail-options.js';
 import { MessageRepository } from '../messages/message.repository.js';
@@ -18,8 +18,8 @@ import type {
   MessageForSendRow,
 } from '../messages/message.types.js';
 import type { RoutingPolicy } from '../policy/policy.types.js';
-import { RoutingService } from '../routing.service.js';
-import { SuppressionRepository } from '../suppression/suppression.repository.js';
+import { RoutingService } from './routing.service.js';
+import { SuppressionRepository } from '../messages/suppression.repository.js';
 import { TransportRegistry } from '../transports/transport.registry.js';
 import type {
   OutboundMail,

@@ -5,7 +5,7 @@ import {
   OnApplicationShutdown,
   OnModuleInit,
 } from '@nestjs/common';
-import { AlertChecks } from './alert-checks.js';
+import { AlertChecks } from './alerts/alert-checks.js';
 import { MailDispatcher } from './dispatch/mail-dispatcher.js';
 import { MAIL_OPTIONS } from './mail.constants.js';
 import type { ResolvedMailOptions } from './mail-options.js';

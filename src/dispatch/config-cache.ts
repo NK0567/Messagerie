@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { AccountService } from './accounts/account.service.js';
+import { AccountService } from '../accounts/account.service.js';
 import type {
   AccountHealthStatus,
   ResolvedAccount,
-} from './accounts/account.types.js';
-import { toRoutingPolicy } from './policy/policy.parser.js';
-import { PolicyRepository } from './policy/policy.repository.js';
-import type { RoutingPolicy } from './policy/policy.types.js';
+} from '../accounts/account.types.js';
+import { toRoutingPolicy } from '../policy/policy.parser.js';
+import { PolicyRepository } from '../policy/policy.repository.js';
+import type { RoutingPolicy } from '../policy/policy.types.js';
 
 const CACHE_TTL_MS = 30_000;
 

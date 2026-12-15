@@ -3,17 +3,17 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as sql from 'mssql';
-import { connectItDatabase } from '../test/it-database.js';
-import type { ProviderAccount } from './accounts/account.types.js';
-import { MailAdminService } from './admin/mail-admin.service.js';
-import { MailDatabase } from './database/mail-database.js';
-import type { MailDispatcher } from './dispatch/mail-dispatcher.js';
-import type { ResolvedMailOptions } from './mail-options.js';
+import { connectItDatabase } from '../../test/it-database.js';
+import type { ProviderAccount } from '../accounts/account.types.js';
+import { MailAdminService } from '../admin/mail-admin.service.js';
+import { MailDatabase } from '../database/mail-database.js';
+import type { MailDispatcher } from '../dispatch/mail-dispatcher.js';
+import type { ResolvedMailOptions } from '../mail-options.js';
 import { MailService } from './mail.service.js';
-import { MessageRepository } from './messages/message.repository.js';
-import { runMailMigrations } from './migrations/migration-runner.js';
-import { DiskAttachmentStorage } from './storage/disk-attachment-storage.js';
-import { SuppressionRepository } from './suppression/suppression.repository.js';
+import { MessageRepository } from './message.repository.js';
+import { runMailMigrations } from '../migrations/migration-runner.js';
+import { DiskAttachmentStorage } from '../storage/disk-attachment-storage.js';
+import { SuppressionRepository } from './suppression.repository.js';
 
 class StubMailAdminService {
   getActiveAccount(): Promise<ProviderAccount | null> {

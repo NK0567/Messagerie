@@ -14,7 +14,7 @@ export type {
   MailAttachmentStorage,
   MailModuleOptions,
 } from './mail-options.js';
-export { MailService } from './mail.service.js';
+export { MailService } from './messages/mail.service.js';
 export type {
   BatchRecipient,
   MailAttachmentInput,

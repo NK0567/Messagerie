@@ -1,6 +1,6 @@
 import { decide } from './failure-policy.js';
 import type { FailurePolicyConfig } from './failure-policy.js';
-import type { ErrorClass, SendOutcome } from './transports/transport.types.js';
+import type { ErrorClass, SendOutcome } from '../transports/transport.types.js';
 
 const NOW = new Date('2026-01-01T00:00:00.000Z');
 const POLICY: FailurePolicyConfig = {

@@ -1,4 +1,4 @@
-import type { SendOutcome } from './transports/transport.types.js';
+import type { SendOutcome } from '../transports/transport.types.js';
 
 export type Decision =
   | { kind: 'SENT'; suppress: string[] }

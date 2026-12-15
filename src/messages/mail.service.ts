@@ -1,16 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { MailAdminService } from './admin/mail-admin.service.js';
-import { MailDatabase } from './database/mail-database.js';
-import { isUniqueViolation } from './database/sql-errors.js';
-import { MailDispatcher } from './dispatch/mail-dispatcher.js';
-import { MAIL_OPTIONS } from './mail.constants.js';
-import type { ResolvedMailOptions } from './mail-options.js';
+import { MailAdminService } from '../admin/mail-admin.service.js';
+import { MailDatabase } from '../database/mail-database.js';
+import { isUniqueViolation } from '../database/sql-errors.js';
+import { MailDispatcher } from '../dispatch/mail-dispatcher.js';
+import { MAIL_OPTIONS } from '../mail.constants.js';
+import type { ResolvedMailOptions } from '../mail-options.js';
 import {
   validateSendBatchRequest,
   validateSendMailRequest,
-} from './messages/message-validation.js';
-import { MessageRepository } from './messages/message.repository.js';
+} from './message-validation.js';
+import { MessageRepository } from './message.repository.js';
 import type {
   InsertAttachmentRow,
   InsertMessageRow,
@@ -21,10 +21,10 @@ import type {
   SendBatchResult,
   SendMailRequest,
   SendMailResult,
-} from './messages/message.types.js';
+} from './message.types.js';
 import { normalizeAddress, normalizeRecipients } from './recipient-rules.js';
-import { SuppressionRepository } from './suppression/suppression.repository.js';
-import type { MailAddress } from './transports/transport.types.js';
+import { SuppressionRepository } from './suppression.repository.js';
+import type { MailAddress } from '../transports/transport.types.js';
 
 interface StoredAttachment {
   fileName: string;

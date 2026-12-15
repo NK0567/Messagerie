@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { AccountRepository } from './accounts/account.repository.js';
+import { AccountRepository } from '../accounts/account.repository.js';
 import { AlertNotifier } from './alert-notifier.js';
-import { AttemptRepository } from './dispatch/attempt.repository.js';
+import { AttemptRepository } from '../dispatch/attempt.repository.js';
 
 const SECRET_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const FAILURE_RATE_CHECK_INTERVAL_MS = 10 * 60 * 1000;

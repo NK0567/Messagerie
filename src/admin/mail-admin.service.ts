@@ -6,7 +6,7 @@ import type {
   AccountHealthStatus,
   ProviderAccount,
 } from '../accounts/account.types.js';
-import { ConfigCache } from '../config-cache.js';
+import { ConfigCache } from '../dispatch/config-cache.js';
 import { MailDatabase } from '../database/mail-database.js';
 import { MailDispatcher } from '../dispatch/mail-dispatcher.js';
 import { MAIL_OPTIONS } from '../mail.constants.js';
@@ -34,12 +34,12 @@ import {
   validatePolicyInput,
   type UpdatePolicyInput,
 } from '../policy/policy.validation.js';
-import { normalizeAddress } from '../recipient-rules.js';
+import { normalizeAddress } from '../messages/recipient-rules.js';
 import {
   SuppressionRepository,
   type SuppressionListFilter,
   type SuppressionRow,
-} from '../suppression/suppression.repository.js';
+} from '../messages/suppression.repository.js';
 import { TransportRegistry } from '../transports/transport.registry.js';
 import type {
   MailAddress,

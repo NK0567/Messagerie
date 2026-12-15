@@ -1,10 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { MAIL_OPTIONS } from './mail.constants.js';
+import { MAIL_OPTIONS } from '../mail.constants.js';
 import type {
   MailAlert,
   MailAlertType,
   ResolvedMailOptions,
-} from './mail-options.js';
+} from '../mail-options.js';
 
 const THROTTLE_MS = 60 * 60 * 1000;
 

@@ -4,7 +4,7 @@ import {
   normalizeRecipients,
   toMailAddress,
 } from './recipient-rules.js';
-import type { OutboundMail } from './transports/transport.types.js';
+import type { OutboundMail } from '../transports/transport.types.js';
 
 describe('toMailAddress', () => {
   it('convertit une chaine en MailAddress', () => {

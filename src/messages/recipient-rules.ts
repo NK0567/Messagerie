@@ -1,7 +1,7 @@
 import type {
   MailAddress,
   OutboundMail,
-} from './transports/transport.types.js';
+} from '../transports/transport.types.js';
 
 export function toMailAddress(input: string | MailAddress): MailAddress {
   return typeof input === 'string' ? { address: input } : input;

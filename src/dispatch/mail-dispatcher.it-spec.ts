@@ -8,23 +8,23 @@ import { AccountRepository } from '../accounts/account.repository.js';
 import type { InsertProviderAccountRow } from '../accounts/account.repository.js';
 import { AccountService } from '../accounts/account.service.js';
 import { MailAdminService } from '../admin/mail-admin.service.js';
-import { AlertNotifier } from '../alert-notifier.js';
-import { ConfigCache } from '../config-cache.js';
+import { AlertNotifier } from '../alerts/alert-notifier.js';
+import { ConfigCache } from './config-cache.js';
 import { MailDatabase } from '../database/mail-database.js';
 import type {
   MailAlert,
   MailWorkerOptions,
   ResolvedMailOptions,
 } from '../mail-options.js';
-import { MailService } from '../mail.service.js';
+import { MailService } from '../messages/mail.service.js';
 import { BatchRepository } from '../messages/batch.repository.js';
 import { MessageRepository } from '../messages/message.repository.js';
 import { runMailMigrations } from '../migrations/migration-runner.js';
 import { PolicyRepository } from '../policy/policy.repository.js';
-import { RoutingService } from '../routing.service.js';
+import { RoutingService } from './routing.service.js';
 import { SecretCipher } from '../secrets/secret-cipher.js';
 import { DiskAttachmentStorage } from '../storage/disk-attachment-storage.js';
-import { SuppressionRepository } from '../suppression/suppression.repository.js';
+import { SuppressionRepository } from '../messages/suppression.repository.js';
 import { SmtpTransport } from '../transports/smtp.transport.js';
 import { TransportRegistry } from '../transports/transport.registry.js';
 import { AttemptRepository } from './attempt.repository.js';

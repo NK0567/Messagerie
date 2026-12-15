@@ -1,5 +1,5 @@
 import type { ConnectionPool } from 'mssql';
-import type { AlertChecks } from './alert-checks.js';
+import type { AlertChecks } from './alerts/alert-checks.js';
 import type { MailDispatcher } from './dispatch/mail-dispatcher.js';
 import type { ResolvedMailOptions } from './mail-options.js';
 import { MailLifecycle } from './mail-lifecycle.js';

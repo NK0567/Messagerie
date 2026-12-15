@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { AccountRepository } from '../accounts/account.repository.js';
 import type { ResolvedAccount } from '../accounts/account.types.js';
-import { AlertNotifier } from '../alert-notifier.js';
-import { ConfigCache } from '../config-cache.js';
+import { AlertNotifier } from '../alerts/alert-notifier.js';
+import { ConfigCache } from './config-cache.js';
 import { MailDatabase } from '../database/mail-database.js';
-import { decide, type Decision } from '../failure-policy.js';
+import { decide, type Decision } from './failure-policy.js';
 import { MAIL_OPTIONS } from '../mail.constants.js';
 import type { MailAlertType, ResolvedMailOptions } from '../mail-options.js';
 import { MessageRepository } from '../messages/message.repository.js';
@@ -16,10 +16,10 @@ import {
   nonBulkCapacity,
   type AccountLimits,
   type AccountUsage,
-} from '../rate-limiter.js';
-import { applyRedirect } from '../recipient-rules.js';
-import { RoutingService } from '../routing.service.js';
-import { SuppressionRepository } from '../suppression/suppression.repository.js';
+} from './rate-limiter.js';
+import { applyRedirect } from '../messages/recipient-rules.js';
+import { RoutingService } from './routing.service.js';
+import { SuppressionRepository } from '../messages/suppression.repository.js';
 import { TransportRegistry } from '../transports/transport.registry.js';
 import type {
   MailAddress,

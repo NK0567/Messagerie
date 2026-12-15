@@ -1,14 +1,14 @@
-import type { AccountService } from './accounts/account.service.js';
+import type { AccountService } from '../accounts/account.service.js';
 import type {
   ProviderAccount,
   ResolvedAccount,
-} from './accounts/account.types.js';
+} from '../accounts/account.types.js';
 import { ConfigCache } from './config-cache.js';
-import type { PolicyRepository } from './policy/policy.repository.js';
+import type { PolicyRepository } from '../policy/policy.repository.js';
 import type {
   RoutingPolicyMemberRow,
   RoutingPolicyRow,
-} from './policy/policy.types.js';
+} from '../policy/policy.types.js';
 
 class FakePolicyRepository {
   policy: RoutingPolicyRow | null = {

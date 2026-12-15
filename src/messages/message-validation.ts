@@ -1,6 +1,6 @@
 import { EMAIL_PATTERN } from '../mail-options.js';
 import { MailError } from '../mail.errors.js';
-import { toMailAddress } from '../recipient-rules.js';
+import { toMailAddress } from './recipient-rules.js';
 import type {
   MailAttachmentInput,
   SendBatchRequest,

@@ -1,5 +1,5 @@
 import { AlertNotifier } from './alert-notifier.js';
-import type { ResolvedMailOptions } from './mail-options.js';
+import type { ResolvedMailOptions } from '../mail-options.js';
 
 function buildOptions(onAlert?: jest.Mock): ResolvedMailOptions {
   return { onAlert } as unknown as ResolvedMailOptions;

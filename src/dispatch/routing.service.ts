@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { ResolvedAccount } from './accounts/account.types.js';
+import type { ResolvedAccount } from '../accounts/account.types.js';
 import type { ActiveAccountState } from './config-cache.js';
 
 export interface RoutingContext {

@@ -6,8 +6,8 @@ import {
   ModuleMetadata,
   OptionalFactoryDependency,
 } from '@nestjs/common';
-import { AlertChecks } from './alert-checks.js';
-import { AlertNotifier } from './alert-notifier.js';
+import { AlertChecks } from './alerts/alert-checks.js';
+import { AlertNotifier } from './alerts/alert-notifier.js';
 import { MAIL_OPTIONS } from './mail.constants.js';
 import { MailModuleOptions, resolveMailOptions } from './mail-options.js';
 import { MailDatabase } from './database/mail-database.js';
@@ -20,13 +20,13 @@ import { GraphTransport } from './transports/graph.transport.js';
 import { GraphTokenCache } from './transports/graph-token.cache.js';
 import { TransportRegistry } from './transports/transport.registry.js';
 import { PolicyRepository } from './policy/policy.repository.js';
-import { ConfigCache } from './config-cache.js';
+import { ConfigCache } from './dispatch/config-cache.js';
 import { MailAdminService } from './admin/mail-admin.service.js';
 import { BatchRepository } from './messages/batch.repository.js';
 import { MessageRepository } from './messages/message.repository.js';
-import { SuppressionRepository } from './suppression/suppression.repository.js';
-import { MailService } from './mail.service.js';
-import { RoutingService } from './routing.service.js';
+import { SuppressionRepository } from './messages/suppression.repository.js';
+import { MailService } from './messages/mail.service.js';
+import { RoutingService } from './dispatch/routing.service.js';
 import { AttemptRepository } from './dispatch/attempt.repository.js';
 import { MailDispatcher } from './dispatch/mail-dispatcher.js';
 import { RetentionJob } from './retention/retention.job.js';

@@ -4,7 +4,7 @@ import type { ConnectionPool } from 'mssql';
 import { MailAdminService } from './admin/mail-admin.service.js';
 import { MailModule } from './mail.module.js';
 import { MailAttachmentStorage, MailModuleOptions } from './mail-options.js';
-import { MailService } from './mail.service.js';
+import { MailService } from './messages/mail.service.js';
 
 const fakeStorage: MailAttachmentStorage = {
   save: () => Promise.resolve('storage-key'),

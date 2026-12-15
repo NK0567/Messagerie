@@ -1,11 +1,11 @@
 import { AlertChecks } from './alert-checks.js';
-import type { AccountRepository } from './accounts/account.repository.js';
-import type { ProviderAccountListRow } from './accounts/account.types.js';
+import type { AccountRepository } from '../accounts/account.repository.js';
+import type { ProviderAccountListRow } from '../accounts/account.types.js';
 import { AlertNotifier } from './alert-notifier.js';
 import type {
   AttemptRepository,
   HighFailureRateAccount,
-} from './dispatch/attempt.repository.js';
+} from '../dispatch/attempt.repository.js';
 
 function buildAccount(
   overrides: Partial<ProviderAccountListRow> = {},
