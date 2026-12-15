@@ -81,6 +81,79 @@ MailModule.forRootAsync({
 Penser à appeler `app.enableShutdownHooks()` dans `main.ts` pour que le traitement de fond, les
 vérifications d'alertes et la purge des données s'arrêtent proprement à l'arrêt de l'application.
 
+## Démarrage rapide : créer un compte d'envoi et envoyer un message
+
+Avant le premier envoi, il faut un compte d'envoi (SMTP ou Microsoft Graph), testé une fois puis activé.
+
+### 1. Créer le compte
+
+Exemple SMTP :
+
+```ts
+const account = await mailAdminService.createAccount(
+  {
+    code: 'smtp-principal',
+    name: 'Compte SMTP principal',
+    providerType: 'SMTP',
+    settings: {
+      host: 'smtp.example.com',
+      port: 587,
+      security: 'STARTTLS', // 'TLS' | 'STARTTLS' | 'NONE'
+      authType: 'LOGIN', // 'LOGIN' | 'NONE'
+      username: 'envoi@example.com',
+      rejectUnauthorized: true,
+      pool: { maxConnections: 5, maxMessages: 100 },
+      connectionTimeoutMs: 10_000,
+    },
+    fromAddress: 'envoi@example.com',
+    fromName: 'Afrikedge',
+    secret: process.env.SMTP_PASSWORD, // mot de passe SMTP, jamais en dur dans le code
+  },
+  'admin@example.com', // acteur, conservé pour l'audit
+);
+```
+
+Pour un compte Microsoft Graph, `providerType: 'GRAPH'` et `settings` prend `tenantId`, `clientId`,
+`mailbox`, `saveToSentItems`, `largeAttachmentThresholdKb` ; `secret` est alors le secret client de
+l'application enregistrée dans Azure AD.
+
+### 2. Tester puis activer le compte
+
+```ts
+await mailAdminService.testAccount(
+  account.id,
+  'destinataire-de-test@example.com',
+  'admin@example.com',
+);
+await mailAdminService.activateAccount(
+  account.id,
+  { acknowledgeUntested: false },
+  'admin@example.com',
+);
+```
+
+`testAccount` envoie un message réel à l'adresse donnée et enregistre le résultat sur le compte.
+`activateAccount` refuse un compte qui n'a jamais été testé avec succès, sauf `acknowledgeUntested: true`.
+Un seul compte peut être actif à la fois : activer un compte désactive implicitement le précédent.
+
+### 3. Envoyer un message
+
+```ts
+const result = await mailService.send({
+  category: 'TRANSACTIONAL', // ou 'NOTIFICATION'
+  sourceModule: 'onboarding',
+  to: ['client@example.com'],
+  subject: 'Bienvenue',
+  html: '<p>Bienvenue sur la plateforme.</p>',
+  createdBy: 'system',
+});
+// result.publicId, result.status
+```
+
+`send` enregistre le message en base et rend la main aussitôt : `status` est l'état initial, pas l'état
+final. Le traitement de fond envoie ensuite le message via le compte actif. Pour suivre son évolution,
+utiliser `mailAdminService.getMessage(result.publicId)`.
+
 ## Services et méthodes
 
 ### MailService
